@@ -63,14 +63,14 @@ struct QStringLiteral
     const T_CHAR& operator[](size_t index) const XNOEXCEPT { return m_pszText[index]; }
 };
 
-// t_null_ok = falseのとき、NULを許容しないが、高速化する。
-template <typename T_CHAR, bool t_null_ok = false>
+// t_length_based_comparison = falseのとき、比較時にNULを許容しないが、高速化する。
+template <typename T_CHAR, bool t_length_based_comparison = false>
 class QStringT
 {
 public:
     typedef T_CHAR value_type;
     typedef size_t size_type;
-    typedef QStringT<T_CHAR, t_null_ok> self_type;
+    typedef QStringT<T_CHAR, t_length_based_comparison> self_type;
     enum { SSO_MAX_SIZE = 60 }; // Short String Optimization
 
     T_CHAR *m_pszText;
@@ -162,11 +162,11 @@ protected:
     }
 
     // ---- 比較ヘルパー ------------------------------------------------------
-    // t_null_ok == true  : 長さベース。埋め込みNULも通常の文字として比較する。
-    // t_null_ok == false : NULを含まない前提。strcmp/wcscmp系で一回走査し、
-    //                      長さの計算や比較長の算出を省いて高速化する。
+    // t_length_based_comparison == true  : 長さベース。埋め込みNULも通常の文字として比較する。
+    // t_length_based_comparison == false : NULを含まない前提。strcmp/wcscmp系で一回走査し、
+    //                                      長さの計算や比較長の算出を省いて高速化する。
 
-    // NUL終端文字列同士の比較(t_null_ok == false で使用)
+    // NUL終端文字列同士の比較(t_length_based_comparison == false で使用)
     inline int _compare(const char *psz1, const char *psz2) const XNOEXCEPT
     {
         return strcmp(psz1, psz2);
@@ -188,7 +188,7 @@ protected:
         }
         return 0;
     }
-    // 長さ付きの辞書式比較(t_null_ok == true で使用)
+    // 長さ付きの辞書式比較(t_length_based_comparison == true で使用)
     inline int _compare_len(const T_CHAR *psz1, size_type cch1,
                             const T_CHAR *psz2, size_type cch2) const XNOEXCEPT
     {
@@ -610,26 +610,26 @@ public:
 
     inline int compare(const T_CHAR *psz) const XNOEXCEPT
     {
-        if (t_null_ok)
+        if (t_length_based_comparison)
             return _compare_len(m_pszText, m_nLength, psz, _length(psz));
         return _compare(m_pszText, psz); // 長さ計算不要。一回走査で完了
     }
     inline int compare(const self_type& str) const XNOEXCEPT
     {
-        if (t_null_ok)
+        if (t_length_based_comparison)
             return _compare_len(m_pszText, m_nLength, str.m_pszText, str.m_nLength);
         return _compare(m_pszText, str.m_pszText);
     }
 
     inline int icompare(const T_CHAR *psz) const XNOEXCEPT
     {
-        if (t_null_ok)
+        if (t_length_based_comparison)
             return _icompare_len(m_pszText, m_nLength, psz, _length(psz));
         return _icompare(m_pszText, psz);
     }
     inline int icompare(const self_type& str) const XNOEXCEPT
     {
-        if (t_null_ok)
+        if (t_length_based_comparison)
             return _icompare_len(m_pszText, m_nLength, str.m_pszText, str.m_nLength);
         return _icompare(m_pszText, str.m_pszText);
     }
@@ -1150,42 +1150,42 @@ public:
     }
 }; // class QStringT
 
-template <typename T_CHAR, bool t_null_ok>
-inline QStringT<T_CHAR, t_null_ok> operator+(T_CHAR ch, const QStringT<T_CHAR, t_null_ok>& str)
+template <typename T_CHAR, bool t_length_based_comparison>
+inline QStringT<T_CHAR, t_length_based_comparison> operator+(T_CHAR ch, const QStringT<T_CHAR, t_length_based_comparison>& str)
 {
-    QStringT<T_CHAR, t_null_ok> ret;
+    QStringT<T_CHAR, t_length_based_comparison> ret;
     ret += ch;
     ret += str;
     return ret;
 }
-template <typename T_CHAR, bool t_null_ok>
-inline QStringT<T_CHAR, t_null_ok> operator+(const T_CHAR *psz, const QStringT<T_CHAR, t_null_ok>& str)
+template <typename T_CHAR, bool t_length_based_comparison>
+inline QStringT<T_CHAR, t_length_based_comparison> operator+(const T_CHAR *psz, const QStringT<T_CHAR, t_length_based_comparison>& str)
 {
-    QStringT<T_CHAR, t_null_ok> ret;
+    QStringT<T_CHAR, t_length_based_comparison> ret;
     ret += psz;
     ret += str;
     return ret;
 }
-template <typename T_CHAR, bool t_null_ok>
-inline QStringT<T_CHAR, t_null_ok> operator+(const QStringT<T_CHAR, t_null_ok>& str, T_CHAR ch)
+template <typename T_CHAR, bool t_length_based_comparison>
+inline QStringT<T_CHAR, t_length_based_comparison> operator+(const QStringT<T_CHAR, t_length_based_comparison>& str, T_CHAR ch)
 {
-    QStringT<T_CHAR, t_null_ok> ret;
+    QStringT<T_CHAR, t_length_based_comparison> ret;
     ret += str;
     ret += ch;
     return ret;
 }
-template <typename T_CHAR, bool t_null_ok>
-inline QStringT<T_CHAR, t_null_ok> operator+(const QStringT<T_CHAR, t_null_ok>& str, const T_CHAR *psz)
+template <typename T_CHAR, bool t_length_based_comparison>
+inline QStringT<T_CHAR, t_length_based_comparison> operator+(const QStringT<T_CHAR, t_length_based_comparison>& str, const T_CHAR *psz)
 {
-    QStringT<T_CHAR, t_null_ok> ret;
+    QStringT<T_CHAR, t_length_based_comparison> ret;
     ret += str;
     ret += psz;
     return ret;
 }
-template <typename T_CHAR, bool t_null_ok>
-inline QStringT<T_CHAR, t_null_ok> operator+(const QStringT<T_CHAR, t_null_ok>& str1, const QStringT<T_CHAR, t_null_ok>& str2)
+template <typename T_CHAR, bool t_length_based_comparison>
+inline QStringT<T_CHAR, t_length_based_comparison> operator+(const QStringT<T_CHAR, t_length_based_comparison>& str1, const QStringT<T_CHAR, t_length_based_comparison>& str2)
 {
-    QStringT<T_CHAR, t_null_ok> ret;
+    QStringT<T_CHAR, t_length_based_comparison> ret;
     ret.reserve(str1.size() + str2.size());
     ret += str1;
     ret += str2;
